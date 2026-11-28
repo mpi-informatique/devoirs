@@ -22,9 +22,14 @@ export class Panel {
       this.render(this.page + Number(button.dataset.dir)).catch(error);
     };
     root.querySelector('[data-zoom]').onclick = () => {
-      this.zoom = this.zoom === 2 ? 1 : this.zoom + .5;
+      this.zoom = 1;
       this.render(this.page).catch(error);
     };
+    for (const button of root.querySelectorAll('[data-step]')) button.onclick = () => {
+      this.zoom = Math.max(.5, Math.min(3, Math.round((this.zoom + Number(button.dataset.step)*.1)*10)/10));
+      this.render(this.page).catch(error);
+    };
+    root.querySelector('[data-full]').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()).catch(error);
     this.observer = new ResizeObserver(() => {
       if (this.width !== this.scroll.clientWidth && this.scroll.clientWidth)
         this.render(this.page).catch(error);
@@ -63,7 +68,8 @@ export class Panel {
     const pdfPage = await this.doc.getPage(page);
     if (ticket !== this.ticket)
       return;
-    const width = this.width * this.zoom;
+    const padding = parseFloat(getComputedStyle(this.scroll).paddingLeft) * 2;
+    const width = (this.width - padding) * this.zoom;
     const canvas = document.createElement('canvas');
     this.renderTask?.cancel();
     const {viewport, task} = renderPdfPage(pdfPage, canvas, width);

@@ -246,3 +246,12 @@ article {
 .variants button[aria-pressed=true] { background:var(--green); color:white; }
 article:has(.variants) .scroll { height:calc(100dvh - 18rem); }
 @media(max-width:760px){article:has(.variants) .scroll { height:calc(100dvh - 21rem); }}
+.bar { flex-wrap:wrap; gap:.15rem; min-height:2.65rem; background:white; }
+.bar .variants { margin-right:auto; background:white; padding:0; gap:0; }
+.bar button { min-height:2.1rem; padding:.2rem .42rem; border:0; background:transparent; font-size:.85rem; }
+.bar .variants button { color:#657384; border-radius:0; border-bottom:3px solid transparent; }
+.bar .variants button[aria-pressed=true] { background:white; color:#185d4e; border-bottom-color:currentColor; }
+.bar h2 { font-size:.9rem; }
+.scroll { background:#e8ebee; padding:.5rem; }
+.paper { box-shadow:0 1px 6px #26343e25; }
+article:fullscreen .scroll { height:calc(100dvh - 3rem); }
