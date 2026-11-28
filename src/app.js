@@ -79,7 +79,7 @@ async function open({title, links: anchors, pdfs: files}) {
   document.body.classList.add('reading');
   if (!teacher) {
     const header=document.querySelector('header');
-    if (!folder) picker.replaceChildren(new Option(title,title));
+    if (!picker.options.length) picker.replaceChildren(new Option(title,title));
     for (const el of [picker,byId('jumpLabel'),byId('close')]) header.append(el);
     picker.hidden=false;
     byId('mode').hidden=true;
