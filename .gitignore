@@ -7,3 +7,4 @@ public/pdfjs/
 !public/demo/*.pdf
 .DS_Store
 .playwright-cli/
+.env.local

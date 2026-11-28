@@ -267,3 +267,8 @@ body.reading:has(#editor[hidden]) {height:100dvh;display:flex;flex-direction:col
 .reading:has(#editor[hidden]) article .scroll {height:auto;min-height:0;flex:1;padding:0}
 .reading #message:empty {display:none}
 @media(max-width:760px){.reading:has(#editor[hidden]) article:not(.active){display:none}.reading .brand{display:none}.reading #tabs{margin:0}}
+#scanner {width:min(28rem,95vw);max-height:90dvh;border:1px solid var(--line);border-radius:.6rem;color:inherit}
+#scanner::backdrop {background:#10282388}
+#photos {display:flex;flex-wrap:wrap;gap:.4rem;padding:0;list-style:none}
+#photos li {display:grid;gap:.2rem}
+#photos img {width:5rem;height:6rem;object-fit:contain;background:#eee}

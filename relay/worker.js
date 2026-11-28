@@ -7,6 +7,17 @@ export async function download(request, origin) {
   if (request.headers.get('origin') !== origin || request.method !== 'POST') return reject(403);
   let url;
   try {
+    if(request.headers.get('content-type')?.startsWith('multipart/form-data')) {
+      const form=await request.formData();
+      const share=new URL(nuageLink(form.get('folder')));
+      const dir=form.get('dir'), id=form.get('id'), pdf=form.get('pdf');
+      if(typeof dir!=='string' || !dir || /[/\\]/.test(dir) || ['.','..'].includes(dir) || !/^[a-f0-9-]{36}$/.test(id) || !(pdf instanceof Blob) || pdf.size>32*1024*1024 || await pdf.slice(0,5).text()!=='%PDF-') return reject(400);
+      const token=share.pathname.split('/').pop();
+      const dav=share.origin+'/public.php/dav/files/'+token+'/'+encodeURIComponent(dir)+'/depot-'+id+'.pdf';
+      const auth=btoa(Array.from(new TextEncoder().encode('anonymous:'+form.get('password')),b=>String.fromCharCode(b)).join(''));
+      const result=await fetch(dav,{method:'PUT',redirect:'error',headers:{Authorization:'Basic '+auth,'Content-Type':'application/pdf','If-None-Match':'*'},body:pdf,signal:AbortSignal.timeout(90000)});
+      return new Response(null,{status:result.status,headers});
+    }
     const body = await request.text();
     if (body.startsWith('{')) {
       const {folder,password,dir,file} = JSON.parse(body);

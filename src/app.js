@@ -111,7 +111,8 @@ function action(id, callback) {
     }
   };
 }
-const folder = new URLSearchParams(location.hash.slice(1)).get('dossier');
+const route = new URLSearchParams(location.hash.slice(1));
+let folder = route.get('dossier') || (!location.hash && import.meta.env.PUBLIC_NUAGE_FOLDER);
 let folderPassword = '';
 const picker = byId('devoir');
 async function dav(dir,file) {
@@ -124,6 +125,7 @@ async function dav(dir,file) {
 async function loadFolder() {
   picker.disabled=true;
   try {
+    byId('desk').hidden=true;
     const title=picker.value;
     const pdfs=await Promise.all(['scan.pdf','copie.pdf','enonce.pdf','corrige.pdf'].map(async name=>(await dav(title,name)).arrayBuffer()));
     const annotations=await dav(title,'reperes.json');
@@ -133,12 +135,16 @@ async function loadFolder() {
 }
 picker.onchange=()=>loadFolder().catch(fail);
 action('open', async () => {
+  if (!folder && !location.hash) folder=nuageLink(byId('folderUrl').value);
   if (folder) {
     folderPassword=byId('pass').value;
     const xml=new DOMParser().parseFromString(await (await dav()).text(),'application/xml');
     const dirs=Array.from(xml.getElementsByTagNameNS('DAV:','response')).filter(r=>r.getElementsByTagNameNS('DAV:','collection').length).map(r=>decodeURIComponent(r.getElementsByTagNameNS('DAV:','href')[0].textContent.replace(/\/$/,'').split('/').pop())).filter(n=>n!==new URL(folder).pathname.replace(/\/$/,'').split('/').pop()).sort();
     if (!dirs.length) throw Error('Le dossier élève ne contient aucun sous-dossier de devoir.');
     picker.replaceChildren(...dirs.map(n=>new Option(n,n)));
+    picker.hidden=false;
+    byId('camera').hidden=false;
+    byId('home').hidden=true;
     await loadFolder();
     byId('pass').value='';
     return;
@@ -266,3 +272,15 @@ if (shared && !teacher) {
     fail(e);
   }
 }
+
+byId('camera').onclick=async()=>{
+  const {scan}=await import('./scanner.js');
+  scan(picker.value,async(pdf,id)=>{
+    const form=new FormData();
+    for(const [key,value] of Object.entries({folder:nuageLink(folder),password:folderPassword,dir:picker.value,id,pdf})) form.append(key,value);
+    const response=await fetch(import.meta.env.PUBLIC_NUAGE_RELAY || '/api/nuage',{method:'POST',body:form,cache:'no-store'});
+    if(!response.ok) throw Error(response.status===403?'Le partage Nuage doit autoriser la création de fichiers.':'Dépôt refusé ('+response.status+').');
+  });
+};
+
+if (!location.hash && !folder && !teacher) byId('folderLabel').hidden=false;

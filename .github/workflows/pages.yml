@@ -25,6 +25,7 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
+          PUBLIC_NUAGE_FOLDER: ${{ vars.PUBLIC_NUAGE_FOLDER }}
           PUBLIC_NUAGE_RELAY: ${{ vars.PUBLIC_NUAGE_RELAY }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
