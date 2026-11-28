@@ -6,3 +6,4 @@ public/pdfjs/
 *.pdf
 !public/demo/*.pdf
 .DS_Store
+.playwright-cli/
