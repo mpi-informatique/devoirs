@@ -1,3 +1,5 @@
+@import "tailwindcss";
+@plugin "daisyui" { themes: light --default; logs: false; }
 :root {
   font:16px/1.45 system-ui,sans-serif;
   color:#172f2d;
@@ -274,12 +276,12 @@ body.reading:has(#editor[hidden]) {height:100dvh;display:flex;flex-direction:col
 #photos img {width:5rem;height:6rem;object-fit:contain;background:#eee}
 
 header :is(button, select) {color:#172f2d}
-#divider {display:none}
+.resize-handle {display:none}
 @media(min-width:761px) {
   .panels {grid-template-columns:var(--scan-width,50%) 5px minmax(0,1fr)}
   .panels article:first-of-type {grid-column:1;grid-row:1}
   .panels article:last-of-type {grid-column:3;grid-row:1}
-  #divider {display:block;grid-area:1/2;background:#becac5;position:relative;cursor:col-resize;touch-action:none}
-  #divider::after {content:'';position:absolute;inset:0 -3px;z-index:1}
-  #divider:hover,#divider:focus-visible {background:var(--green)}
+  .resize-handle {display:block;grid-area:1/2;background:#becac5;position:relative;cursor:col-resize;touch-action:none}
+  .resize-handle::after {content:'';position:absolute;inset:0 -3px;z-index:1}
+  .resize-handle:hover,.resize-handle:focus-visible {background:var(--green)}
 }

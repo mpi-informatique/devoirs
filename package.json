@@ -9,8 +9,15 @@
     "local": "node scripts/local.js"
   },
   "dependencies": {
+    "@astrojs/react": "7.0.1",
+    "@tailwindcss/vite": "4.3.3",
     "astro": "7.3.8",
+    "daisyui": "5.7.47",
+    "lucide-react": "1.55.0",
     "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "6.4.299"
+    "pdfjs-dist": "6.4.299",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "tailwindcss": "4.3.3"
   }
 }
