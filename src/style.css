@@ -259,10 +259,12 @@ article:has(.variants) .scroll { height:calc(100dvh - 18rem); }
 .paper { box-shadow:0 1px 6px #26343e25; }
 article:fullscreen .scroll { height:calc(100dvh - 3rem); }
 body.reading:has(#editor[hidden]) {height:100dvh;display:flex;flex-direction:column}
-.reading header {height:auto;min-height:2.6rem;flex-wrap:wrap;justify-content:flex-start;gap:.35rem;padding:.15rem .45rem}
-.reading header select,.reading header button {font-size:.82rem;min-height:2rem;max-width:48vw}
+.reading header {height:auto;min-height:2rem;flex-wrap:wrap;justify-content:flex-start;gap:3px;padding:1px 4px}
+.reading header select,.reading header button {font-size:.82rem;height:28px;min-height:28px;max-width:48vw;padding:0 6px}
 .reading header #close {margin-left:auto}
-.reading header #jumpLabel {font-size:0}
+.reading header #jumpLabel {font-size:0;gap:0;min-width:0}
+.reading header select {width:auto;field-sizing:content;max-width:min(32ch,48vw);padding-inline:4px 2px;appearance:auto;background-image:none}
+.reading header #close {padding-inline:5px}
 .reading:has(#editor[hidden]) main,.reading:has(#editor[hidden]) #desk {max-width:none;width:100%;padding:0;margin:0;min-height:0;display:flex;flex:1;flex-direction:column}
 .reading:has(#editor[hidden]) .heading {display:none}
 .reading:has(#editor[hidden]) .panels {margin:0;gap:1px;min-height:0;flex:1}
