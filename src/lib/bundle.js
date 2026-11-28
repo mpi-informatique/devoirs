@@ -10,7 +10,7 @@ async function derive(password, salt) {
 export async function pack(title, links, pdfs, password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const manifest = encoder.encode(JSON.stringify({title, links, scanLength: pdfs[0].byteLength}));
+  const manifest = encoder.encode(JSON.stringify({title, links, lengths: pdfs.map(pdf => pdf.byteLength)}));
   const size = new DataView(new ArrayBuffer(4));
   size.setUint32(0, manifest.length);
   const data = await new Blob([size, manifest, ...pdfs]).arrayBuffer();
@@ -28,8 +28,14 @@ export async function unpack(file, password) {
     throw Error('Mot de passe incorrect ou fichier endommagé.');
   }
   const end = 4 + new DataView(data).getUint32(0);
-  const {title, links, scanLength} = JSON.parse(decoder.decode(data.slice(4, end)));
-  if (typeof title !== 'string' || !Array.isArray(links) || !Number.isSafeInteger(scanLength) || scanLength <= 0 || end + scanLength >= data.byteLength)
-    throw Error('Devoir incomplet.');
-  return {title, links, pdfs: [data.slice(end, end + scanLength), data.slice(end + scanLength)]};
+  const {title, links, scanLength, lengths} = JSON.parse(decoder.decode(data.slice(4, end)));
+  const sizes = lengths ?? [scanLength, data.byteLength-end-scanLength];
+  if (typeof title !== 'string' || !Array.isArray(links) || !Array.isArray(sizes) || ![2,4].includes(sizes.length) || !sizes.every(s=>Number.isSafeInteger(s) && s>0) || sizes.reduce((a,b)=>a+b,end)!==data.byteLength) throw Error('Devoir incomplet.');
+  let offset = end;
+  const pdfs = sizes.map(size => {
+    const bytes = data.slice(offset, offset + size);
+    offset += size;
+    return bytes;
+  });
+  return {title, links, pdfs};
 }

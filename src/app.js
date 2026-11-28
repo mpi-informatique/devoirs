@@ -1,3 +1,4 @@
+import {nuageLink} from './lib/nuage.js';
 import {pack,
         unpack} from './lib/bundle.js';
 import {Panel} from './lib/panel.js';
@@ -21,10 +22,37 @@ function show(side) {
   document.querySelectorAll('[data-side]').forEach((b, i) => b.setAttribute('aria-pressed', String(i === side)));
 }
 document.querySelectorAll('[data-side]').forEach((b, i) => b.onclick = () => show(i));
+let variant = 1;
+const positions = new Map();
+async function selectVariant(index) {
+  const panel = panels[1];
+  if (!pdfs[index]) return;
+  if (panel.doc) positions.set(variant, {page:panel.page, zoom:panel.zoom, top:panel.scroll.scrollTop, left:panel.scroll.scrollLeft});
+  const changed = variant !== index;
+  variant = index;
+  for (const button of document.querySelectorAll('[data-variant]')) {
+    button.disabled = !pdfs[Number(button.dataset.variant)] || Boolean(pending);
+    button.setAttribute('aria-pressed', String(Number(button.dataset.variant) === index));
+  }
+  panel.root.querySelector('h2').textContent = {1:'Copie',2:'Énoncé',3:'Corrigé'}[index];
+  panel.variant = index;
+  if (changed) {
+    const pos = positions.get(index);
+    panel.zoom = pos?.zoom ?? 1;
+    await panel.load(pdfs[index]);
+    if (variant !== index) return;
+    if (pos) await panel.render(pos.page);
+    panel.scroll.scrollTo(pos?.left ?? 0,pos?.top ?? 0);
+  }
+}
+document.querySelectorAll('[data-variant]').forEach(button => {
+  button.onclick = () => selectVariant(Number(button.dataset.variant)).catch(fail);
+});
 async function activate(index, from) {
   const link = links[index];
   if (!link)
     return;
+  if (variant !== (link.variant ?? 1)) await selectVariant(link.variant ?? 1);
   const side = from === 0 ? 1 : 0;
   byId('jump').value = String(index);
   message(link.label);
@@ -56,6 +84,7 @@ async function open({title, links: anchors, pdfs: files}) {
   byId('name').textContent = title;
   show(1);
   refresh();
+  await selectVariant(1);
   await Promise.all(panels.map((p, i) => p.load(pdfs[i])));
   message('');
 }
@@ -76,14 +105,30 @@ function action(id, callback) {
 }
 action('open', async () => {
   message('Ouverture…');
-  const data = await unpack(byId('bundle').files[0], byId('pass').value);
+  let file = byId('bundle').files[0];
+  if (!file && (shared || local)) {
+    try {
+      const relay = import.meta.env.PUBLIC_NUAGE_RELAY || (loopback ? '/api/nuage' : '');
+      const response = local ? await fetch('/api/copie', {cache:'no-store'}) :
+        relay ? await fetch(relay, {method:'POST', body:nuageLink(shared), credentials:'omit', referrerPolicy:'no-referrer'}) :
+        await fetch(nuageLink(shared)+'/download', {credentials:'omit', referrerPolicy:'no-referrer'});
+      if (!response.ok || response.headers.get('Content-Type')?.includes('text/html')) throw Error();
+      file = await response.blob();
+      if (await file.slice(0,8).text() !== 'MPIDEV01') throw Error();
+    } catch {
+      byId('bundle').parentElement.hidden=false;
+      byId('share').hidden=!shared;
+      throw Error(local ? 'Aucune copie locale disponible.' : 'Lecture directe indisponible. Ouvrez le partage Nuage puis sélectionnez le fichier téléchargé.');
+    }
+  }
+  const data = await unpack(file, byId('pass').value);
   byId('pass').value = '';
   await open(data);
 });
-action('prepare', async () => open({title: byId('title').value, links: [], pdfs: await Promise.all(['scan', 'cor'].map(id => byId(id).files[0].arrayBuffer()))}));
+action('prepare', async () => open({title: byId('title').value, links: [], pdfs: await Promise.all(['scan', 'cor', 'subject', 'solution'].map(id => byId(id).files[0].arrayBuffer()))}));
 byId('demo').onclick = async () => {
   try {
-    const files = await Promise.all(['scan', 'correction'].map(async n => {
+    const files = await Promise.all(['scan', 'correction', 'enonce', 'corrige'].map(async n => {
       const r = await fetch(import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'demo/' + n + '.pdf');
       if (!r.ok)
         throw Error('Exemple indisponible.');
@@ -109,6 +154,7 @@ function drawing(side) {
   if (side !== null)
     show(side);
   byId('save').disabled = side !== null;
+  document.querySelectorAll('[data-variant]').forEach(b=>b.disabled=side!==null || !pdfs[Number(b.dataset.variant)]);
 }
 byId('mark').onclick = () => {
   if (!byId('label').value.trim()) {
@@ -116,9 +162,9 @@ byId('mark').onclick = () => {
     message('Donnez un libellé au repère.');
     return;
   }
-  pending = {label: byId('label').value.trim(), kind: byId('kind').value, zones: []};
+  pending = {variant, label: byId('label').value.trim(), kind: byId('kind').value, zones: []};
   drawing(1);
-  message('Tracez un rectangle sur la question ou le commentaire du corrigé.');
+  message('Tracez un rectangle sur la question ou le commentaire du document sélectionné.');
 };
 function drawn(side, zone) {
   if (!pending)
@@ -159,12 +205,6 @@ action('editor', async () => {
   message('Devoir exporté. Déposez le fichier dans le partage individuel Nuage.');
 });
 
-function nuageLink(value) {
-  const url = new URL(value);
-  if (url.protocol !== 'https:' || !/^nuage(?:[0-9]+(?:-[a-z]+)?)?\.apps\.education\.fr$/.test(url.hostname) || url.username || url.password || url.port || !/^\/(?:index\.php\/)?s\/[a-zA-Z0-9_-]+\/?$/.test(url.pathname))
-    throw Error('Utilisez un lien de partage Nuage de la forme https://nuage.apps.education.fr/s/…');
-  return url.origin + url.pathname;
-}
 action('invite', async () => {
   const url = new URL(location.pathname, location.origin);
   url.hash = new URLSearchParams({nuage: nuageLink(byId('shareUrl').value)}).toString();
@@ -173,10 +213,16 @@ action('invite', async () => {
   byId('address').select();
 });
 const shared = new URLSearchParams(location.hash.slice(1)).get('nuage');
+const loopback = ['localhost','127.0.0.1'].includes(location.hostname);
+const local = loopback && location.hash === '#local';
+if ((shared || local) && !teacher) {
+  byId('bundle').required=false;
+  byId('bundle').parentElement.hidden=true;
+}
 if (shared && !teacher) {
   try {
     byId('download').href = nuageLink(shared);
-    byId('share').hidden = false;
+
   } catch (e) {
     fail(e);
   }

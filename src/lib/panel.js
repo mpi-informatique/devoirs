@@ -1,5 +1,5 @@
-import {getDocument,
-        GlobalWorkerOptions} from 'pdfjs-dist';
+import {getDocument, GlobalWorkerOptions} from 'pdfjs-dist';
+import {pdfSource, renderPdfPage} from '../../node_modules/.devoirs/pdf-canvas.ts';
 const assets = import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'pdfjs/';
 GlobalWorkerOptions.workerSrc = assets + 'pdf.worker.min.mjs';
 
@@ -33,8 +33,22 @@ export class Panel {
     this.installDrawing();
   }
   async load(bytes) {
-    this.task = getDocument({data: bytes.slice(0), cMapUrl: assets + 'cmaps/', cMapPacked: true, standardFontDataUrl: assets + 'standard_fonts/', wasmUrl: assets + 'wasm/'});
-    this.doc = await this.task.promise;
+    const previous = this.task;
+    const task = getDocument(pdfSource(bytes, assets));
+    this.task = task;
+    this.doc = null;
+    this.ticket++;
+    this.renderTask?.cancel();
+    if (previous) await previous.destroy();
+    if (this.task !== task) return;
+    try {
+      const doc = await task.promise;
+      if (this.task !== task) return;
+      this.doc = doc;
+    } catch (error) {
+      if (this.task !== task) return;
+      throw error;
+    }
     this.page = 1;
     await this.render(1);
   }
@@ -50,15 +64,12 @@ export class Panel {
     if (ticket !== this.ticket)
       return;
     const width = this.width * this.zoom;
-    const viewport = pdfPage.getViewport({scale: width / pdfPage.getViewport({scale: 1}).width});
     const canvas = document.createElement('canvas');
-    const ratio = Math.min(devicePixelRatio, 2);
-    canvas.width = Math.ceil(viewport.width * ratio);
-    canvas.height = Math.ceil(viewport.height * ratio);
+    this.renderTask?.cancel();
+    const {viewport, task} = renderPdfPage(pdfPage, canvas, width);
+    this.renderTask = task;
     this.paper.style.width = width + 'px';
     this.paper.style.aspectRatio = viewport.width + '/' + viewport.height;
-    this.renderTask?.cancel();
-    this.renderTask = pdfPage.render({canvas, viewport, transform: [ratio, 0, 0, ratio, 0, 0]});
     try {
       await this.renderTask.promise;
     } catch (e) {
@@ -80,6 +91,7 @@ export class Panel {
   paint() {
     this.layer.replaceChildren();
     this.links.forEach((link, i) => {
+      if (this.side === 1 && (link.variant ?? 1) !== this.variant) return;
       const zone = link.zones[this.side];
       if (zone.page !== this.page)
         return;

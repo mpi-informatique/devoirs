@@ -241,3 +241,8 @@ article {
     max-width:100%
   }
 }
+.variants { display:flex; gap:.25rem; padding:.3rem .4rem; background:#eef3ed; }
+.variants button { flex:1; min-height:2.25rem; }
+.variants button[aria-pressed=true] { background:var(--green); color:white; }
+article:has(.variants) .scroll { height:calc(100dvh - 18rem); }
+@media(max-width:760px){article:has(.variants) .scroll { height:calc(100dvh - 21rem); }}
