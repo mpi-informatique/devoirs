@@ -31,3 +31,7 @@ Depuis la racine du dépôt, lancer `nix develop`, puis `npm ci` et `npm run dev
 Le workflow GitHub Actions publie la branche main sur GitHub Pages. Seuls les PDF fictifs de public/demo sont suivis. Les fichiers élèves et leurs mots de passe doivent rester en dehors du dépôt.
 
 Le moteur de rendu partagé est maintenu dans [exercices/shared](https://github.com/mpi-informatique/exercices/blob/main/shared/src/pdf-canvas.ts). La préparation utilise le checkout voisin pour développer conjointement les deux sites ou la révision fixée dans [scripts/assets.js](scripts/assets.js) pour compiler ce dépôt seul.
+
+## Dossier annuel Nuage sans espace enseignant
+
+Créer un dossier privé par élève et un sous-dossier par devoir (son nom apparaît dans la barre du portail). Déposer dans chacun `scan.pdf`, `copie.pdf`, `enonce.pdf` et `corrige.pdf`. Un tableau facultatif `reperes.json` contient les liens au format du manifeste. Partager le dossier annuel en lecture seule, avec un mot de passe individuel. Ajouter au lien du portail `#dossier=` suivi de l’URL de partage Nuage. Le relais doit être activé. Il envoie le mot de passe du partage à l’instance via WebDAV HTTPS pour chaque lecture. Le navigateur le garde en mémoire jusqu’au rechargement. Réserver ce formulaire au mot de passe du partage élève. Le mode historique de préparation reste disponible sous `?preparer`.

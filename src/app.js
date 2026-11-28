@@ -76,6 +76,14 @@ byId('jump').onchange = e => {
     activate(Number(e.target.value), currentSide).catch(fail);
 };
 async function open({title, links: anchors, pdfs: files}) {
+  document.body.classList.add('reading');
+  if (!teacher) {
+    const header=document.querySelector('header');
+    if (!folder) picker.replaceChildren(new Option(title,title));
+    for (const el of [picker,byId('jumpLabel'),byId('close')]) header.append(el);
+    picker.hidden=false;
+    byId('mode').hidden=true;
+  }
   pdfs = files;
   links = anchors;
   byId('home').hidden = byId('teacher').hidden = true;
@@ -103,7 +111,38 @@ function action(id, callback) {
     }
   };
 }
+const folder = new URLSearchParams(location.hash.slice(1)).get('dossier');
+let folderPassword = '';
+const picker = byId('devoir');
+async function dav(dir,file) {
+  const endpoint = import.meta.env.PUBLIC_NUAGE_RELAY || (loopback ? '/api/nuage' : '');
+  if (!endpoint) throw Error('Relais Nuage non configuré.');
+  const res = await fetch(endpoint,{method:'POST',body:JSON.stringify({folder:nuageLink(folder),password:folderPassword,dir,file}),cache:'no-store'});
+  if (!res.ok && !(file==='reperes.json' && res.status===404)) throw Error(res.status===401?'Mot de passe du partage incorrect.':'Nuage ne peut pas ouvrir ce dossier ou ce fichier ('+res.status+').');
+  return res;
+}
+async function loadFolder() {
+  picker.disabled=true;
+  try {
+    const title=picker.value;
+    const pdfs=await Promise.all(['scan.pdf','copie.pdf','enonce.pdf','corrige.pdf'].map(async name=>(await dav(title,name)).arrayBuffer()));
+    const annotations=await dav(title,'reperes.json');
+    positions.clear(); variant=1;
+    await open({title,pdfs,links:annotations.ok?await annotations.json():[]});
+  } finally {picker.disabled=false;}
+}
+picker.onchange=()=>loadFolder().catch(fail);
 action('open', async () => {
+  if (folder) {
+    folderPassword=byId('pass').value;
+    const xml=new DOMParser().parseFromString(await (await dav()).text(),'application/xml');
+    const dirs=Array.from(xml.getElementsByTagNameNS('DAV:','response')).filter(r=>r.getElementsByTagNameNS('DAV:','collection').length).map(r=>decodeURIComponent(r.getElementsByTagNameNS('DAV:','href')[0].textContent.replace(/\/$/,'').split('/').pop())).filter(n=>n!==new URL(folder).pathname.replace(/\/$/,'').split('/').pop()).sort();
+    if (!dirs.length) throw Error('Le dossier élève ne contient aucun sous-dossier de devoir.');
+    picker.replaceChildren(...dirs.map(n=>new Option(n,n)));
+    await loadFolder();
+    byId('pass').value='';
+    return;
+  }
   message('Ouverture…');
   let file = byId('bundle').files[0];
   if (!file && (shared || local)) {
@@ -215,7 +254,7 @@ action('invite', async () => {
 const shared = new URLSearchParams(location.hash.slice(1)).get('nuage');
 const loopback = ['localhost','127.0.0.1'].includes(location.hostname);
 const local = loopback && location.hash === '#local';
-if ((shared || local) && !teacher) {
+if ((shared || local || folder) && !teacher) {
   byId('bundle').required=false;
   byId('bundle').parentElement.hidden=true;
 }

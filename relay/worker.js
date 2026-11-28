@@ -6,7 +6,21 @@ export async function download(request, origin) {
   const reject = status => new Response(null,{status,headers});
   if (request.headers.get('origin') !== origin || request.method !== 'POST') return reject(403);
   let url;
-  try { url = nuageLink(await request.text()) + '/download'; }
+  try {
+    const body = await request.text();
+    if (body.startsWith('{')) {
+      const {folder,password,dir,file} = JSON.parse(body);
+      const share = new URL(nuageLink(folder));
+      const token = share.pathname.split('/').pop();
+      if (dir && (!/^[^/\\]{1,150}$/u.test(dir) || ['.','..'].includes(dir))) return reject(400);
+      if (file && (!dir || !['scan.pdf','copie.pdf','enonce.pdf','corrige.pdf','reperes.json'].includes(file))) return reject(400);
+      const dav = share.origin + '/public.php/dav/files/' + token + '/' + (dir ? encodeURIComponent(dir)+'/' : '') + (file || '');
+      const auth = btoa(Array.from(new TextEncoder().encode('anonymous:'+password), b=>String.fromCharCode(b)).join(''));
+      const upstream = await fetch(dav, {method:file?'GET':'PROPFIND',redirect:'error',headers:{Authorization:'Basic '+auth,...(file?{}:{Depth:'1'})},signal:AbortSignal.timeout(60000)});
+      return new Response(upstream.body,{status:upstream.status,headers:{...headers,'Content-Type':file?(file.endsWith('.pdf')?'application/pdf':'application/json'):'application/xml'}});
+    }
+    url = nuageLink(body) + '/download';
+  }
   catch { return reject(400); }
   try {
     const response = await fetch(url, {redirect:'error', credentials:'omit', signal:AbortSignal.timeout(60000)});
