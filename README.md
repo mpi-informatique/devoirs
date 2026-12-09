@@ -1,5 +1,5 @@
 # Devoirs
-
+FictifNuage2026!Demo
 [Ouvrir le portail](https://mpi-informatique.github.io/devoirs/) · [Préparer un devoir](https://mpi-informatique.github.io/devoirs/?preparer)
 
 Portail Astro statique. PDF.js affiche le scan et le corrigé côte à côte, ou dans deux onglets sur téléphone. Cliquer sur une zone ou choisir son libellé dans « Aller au repère » ouvre le passage correspondant dans l’autre document. Une copie fictive permet de tester ce parcours sans compte.
